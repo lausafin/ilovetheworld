@@ -19,6 +19,7 @@
             position: relative;
             color: #333;
             background: #000;
+            overscroll-behavior: none;
         }
 
         #bgCanvas {
@@ -28,6 +29,7 @@
             width: 100%;
             height: 100%;
             z-index: 3;
+            pointer-events: none;
         }
 
         .bg-layer {
@@ -37,13 +39,11 @@
             width: 100%;
             height: 100%;
             pointer-events: none;
-            transition: opacity 0.1s ease-in-out;
+            transition: opacity 0.8s ease-in-out;
             background-size: cover;
             background-position: center center;
             will-change: transform, opacity;
             opacity: 0;
-            image-rendering: crisp-edges; /* The hint for sharpness */
-            image-rendering: -webkit-optimize-contrast; /* For WebKit browsers */
         }
 
         /* --- DAY MODE - ETHEREAL HEAVEN --- */
@@ -119,15 +119,15 @@
         }
 
         @keyframes driftFar {
-            0% { background-position: 50% 0%; }
-            50% { background-position: 50% 10%; }
-            100% { background-position: 50% 0%; }
+            0% { transform: translate(0, 0); }
+            50% { transform: translate(0, -5%); }
+            100% { transform: translate(0, 0); }
         }
 
         @keyframes driftNear {
-            0% { background-position: 50% 100%; }
-            50% { background-position: 50% 90%; }
-            100% { background-position: 50% 100%; }
+            0% { transform: translate(0, 0); }
+            50% { transform: translate(0, 5%); }
+            100% { transform: translate(0, 0); }
         }
 
         .loading-screen {
@@ -181,6 +181,7 @@
             animation: fadeInUp 0.8s ease;
             position: relative;
             overflow: hidden;
+            isolation: isolate;
         }
 
         .glass-card::before {
@@ -247,6 +248,8 @@
         audio {
             width: 100%;
             outline: none;
+            position: relative;
+            z-index: 10;
         }
 
         audio::-webkit-media-controls-panel {
@@ -286,9 +289,14 @@
         .message-title { font-family: 'Playfair Display', serif; font-size: 2.5rem; margin-bottom: 20px; animation: glow 2s ease-in-out infinite; }
         @keyframes glow { 0%, 100% { text-shadow: 0 0 20px rgba(255, 255, 255, 0.5); } 50% { text-shadow: 0 0 40px rgba(255, 255, 255, 0.8); } }
         .baobei-text {
-            font-size: 3.5rem; font-weight: 700; background: linear-gradient(45deg, #fff, #f093fb, #fff);
-            background-size: 200% 200%; -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-            background-clip: text; animation: gradientText 3s ease infinite; margin-bottom: 30px;
+            font-size: 3.5rem; font-weight: 700;
+            color: #f093fb;
+            background: linear-gradient(45deg, #fff, #f093fb, #fff);
+            background-size: 200% 200%;
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: gradientText 3s ease infinite; margin-bottom: 30px;
         }
         @keyframes gradientText { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
         .message-content { font-size: 1.2rem; line-height: 1.8; color: rgba(255, 255, 255, 0.95); font-weight: 300; margin-bottom: 30px; }
@@ -349,7 +357,7 @@
     <div class="bg-layer" id="night-bg-far"></div>
     <div class="bg-layer" id="night-bg-mid"></div>
 
-    <div class="theme-toggle" id="themeToggle">🌙</div>
+    <div class="theme-toggle" id="themeToggle" role="button" aria-label="Toggle Dark Mode" tabindex="0">🌙</div>
 
     <div class="container">
         <!-- All content remains the same -->
@@ -365,7 +373,7 @@
                     <div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div>
                 </div>
                 <div class="custom-player">
-                    <audio controls id="audioPlayer" src="./baobei_in_the_day.mp3">Your browser does not support the audio element.</audio>
+                    <audio controls id="audioPlayer" preload="auto" src="./baobei_in_the_day.mp3">Your browser does not support the audio element.</audio>
                 </div>
             </div>
         </div>
@@ -386,7 +394,7 @@
         </div>
     </div>
 
-    <div class="fab">🎵</div>
+    <div class="fab" role="button" aria-label="Play/Pause Music" tabindex="0">🎵</div>
 
     <script>
         // All JavaScript remains the same as the previous version.
@@ -399,16 +407,29 @@
 
         const canvas = document.getElementById('bgCanvas');
         const ctx = canvas.getContext('2d');
-        let w = canvas.width = window.innerWidth;
-        let h = canvas.height = window.innerHeight;
+        let w, h;
         let isDark = document.body.classList.contains('dark-mode');
-        let mouseX = w / 2;
-        let mouseY = h / 2;
+        let mouseX, mouseY;
 
-        window.addEventListener('resize', () => {
-            w = canvas.width = window.innerWidth;
-            h = canvas.height = window.innerHeight;
-        });
+        function resize() {
+            const dpr = window.devicePixelRatio || 1;
+            // Set actual size in memory (scaled to account for extra pixels)
+            canvas.width = window.innerWidth * dpr;
+            canvas.height = window.innerHeight * dpr;
+            // Normalize coordinate system to use css pixels
+            ctx.scale(dpr, dpr);
+            
+            w = window.innerWidth;
+            h = window.innerHeight;
+            mouseX = w / 2;
+            mouseY = h / 2;
+        }
+
+        // Initialize
+        resize();
+
+        // Update resize event listener
+        window.addEventListener('resize', resize);
 
         document.addEventListener('mousemove', (e) => {
             mouseX = e.clientX;
